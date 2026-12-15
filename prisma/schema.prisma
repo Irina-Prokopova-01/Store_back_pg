@@ -1,0 +1,38 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id Int       @id @default(autoincrement())
+  email String    @unique
+  password String
+  firstName String?   @map("first_name")
+  lastName String?   @map("last_name")
+  phoneNumber String?   @map("phone_number")
+  address String?
+  isActive Boolean   @default(true)  @map("is_active")
+  isStaff Boolean   @default(false) @map("is_staff")
+  isSuperuser Boolean   @default(false) @map("is_superuser")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt      @map("updated_at")
+
+  @@map("users")
+}
+
+model Product {
+  id Int @id @default(autoincrement())
+  name String
+  price Decimal  @db.Decimal(10, 2)
+  img String?
+  rating Float @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+
+
+  @@map("product")
+}
