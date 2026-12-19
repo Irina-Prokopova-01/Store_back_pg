@@ -6,6 +6,15 @@ datasource db {
   provider = "postgresql"
 }
 
+enum OrderStatus {
+  PENDING
+  PAID
+  ASSEMBLING
+  DELIVERING
+  DELIVERED
+  CANCELLED
+}
+
 model User {
   id Int       @id @default(autoincrement())
   email     String    @unique
@@ -28,11 +37,25 @@ model Product {
   name String
   price Decimal  @db.Decimal(10, 2)
   img String?
+  categories String[] @default([])
   rating Float @default(0)
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  categories
+  @@map("products")
+}
 
-  @@map("product")
+model Order {
+  id Int @id @default(autoincrement())
+  userId Int
+  status OrderStatus @default(PENDING)
+  total Int 
+  address String? 
+  phone String? 
+  product String[] @default([])
+  quantity Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("orders")
 }

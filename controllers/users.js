@@ -1,4 +1,7 @@
 import prisma from "../db.js";
+import bcrypt from "bcrypt"
+import jwt from "jsonwebtoken"
+import "dotenv/config"
 
 export async function getAllUsers(req, res, next) {
     const users = await prisma.user.findMany({
@@ -8,7 +11,7 @@ export async function getAllUsers(req, res, next) {
             phoneNumber: true
         }
     })
-    res.status(200).json(users);
+    res.status(200).send(users);
 }
 
 export async function getUserId(req, res, next) {
@@ -36,19 +39,59 @@ export async function deleteUser(req, res, next) {
 
 export async function createUser(req, res, next) {
     const {email, password, firstName} = req.body
-
+    const passwordHash = await bcrypt.hash(password, 12)
     const user = await prisma.user.create({
         data: {
             email,
-            password,
+            password: passwordHash,
             firstName
         }, 
         select: {
             firstName: true,
-            email: true
+            email: true,
+            password: true
         }
     })
     res.status(201).send(user)
+}
+
+export async function loginUser(req, res, next) {
+    console.log(req.body)
+    const {email, password} = req.body
+    const user = await prisma.user.findUnique({
+        where: {
+            email
+        },
+        select: {
+            id: true,
+            email: true,
+            password: true,
+        }
+    })
+    if(!user || !(await bcrypt.compare(password, user.password))) {
+        res.status(401).send("Не верный логин или пароль")
+    }
+
+    const accessToken = jwt.sign({sub: user.id}, process.env.SECRET_KEY, {expiresIn: "15m"})
+    const refreshToken = jwt.sign({sub: user.id}, process.env.SECRET_KEY, {expiresIn: "1h"})
+
+    res.cookie("accessToken", accessToken, {
+        httpOnly: true,
+        secure: false,
+        sameSite: "lax",
+        maxAge: 15*60*1000,
+        path: "/"
+    })
+
+    res.cookie("refreshToken", refreshToken, {
+        httpOnly: true,
+        secure: false,
+        sameSite: "lax",
+        maxAge: 15*60*1000,
+        path: "/"
+    })
+
+    return res.send({id: user.id, email: user.email})
 }
 
 export async function putUser(req, res, next) {
@@ -77,3 +120,4 @@ export async function putUser(req, res, next) {
     })
     res.status(200).send(user)
 }
+
