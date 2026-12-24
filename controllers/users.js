@@ -4,17 +4,23 @@ import jwt from "jsonwebtoken"
 import "dotenv/config"
 
 export async function getAllUsers(req, res, next) {
-    const users = await prisma.user.findMany({
-        select: {
-            id: true,
-            email: true,
-            phoneNumber: true
-        }
-    })
-    res.status(200).send(users);
+    try {
+        const users = await prisma.user.findMany({
+            select: {
+                id: true,
+                email: true,
+                phoneNumber: true
+            }
+        })
+        res.status(200).send(users);
+    } catch(error) {
+        console.log(error)
+        return res.status(500).send('Error')
+    }
+    
 }
 
-export async function getUserId(req, res, next) {
+export async function getUserById(req, res, next) {
     const {id} = req.params
     const user = await prisma.user.findFirst({
         where: {
@@ -26,7 +32,7 @@ export async function getUserId(req, res, next) {
             phoneNumber: true
         }
 })
-    res.status(200).send(user)
+    return res.status(200).send(user)
 }
 
 export async function deleteUser(req, res, next) {
@@ -34,25 +40,29 @@ export async function deleteUser(req, res, next) {
     const user = await prisma.user.delete({where: {
         id: Number(id)
     }})
-    res.status(200).send(user)
+    return res.status(200).send(user)
 }
 
 export async function createUser(req, res, next) {
-    const {email, password, firstName} = req.body
-    const passwordHash = await bcrypt.hash(password, 12)
-    const user = await prisma.user.create({
-        data: {
-            email,
-            password: passwordHash,
-            firstName
-        }, 
-        select: {
-            firstName: true,
-            email: true,
-            password: true
-        }
-    })
-    res.status(201).send(user)
+    try {
+        const {email, password, firstName} = req.body
+        const passwordHash = await bcrypt.hash(password, 12)
+        const user = await prisma.user.create({
+            data: {
+                email,
+                password: passwordHash,
+                firstName
+            }, 
+            select: {
+                firstName: true,
+                email: true,
+                password: true
+            }
+        })
+        return res.status(201).send(user)
+    } catch {
+        return res.status(400).send({message: 'Ошибка регистрации'})
+    }
 }
 
 export async function loginUser(req, res, next) {
@@ -69,7 +79,7 @@ export async function loginUser(req, res, next) {
         }
     })
     if(!user || !(await bcrypt.compare(password, user.password))) {
-        res.status(401).send("Не верный логин или пароль")
+        return res.status(401).send("Не верный логин или пароль")
     }
 
     const accessToken = jwt.sign({sub: user.id}, process.env.SECRET_KEY, {expiresIn: "15m"})
@@ -96,14 +106,13 @@ export async function loginUser(req, res, next) {
 
 export async function putUser(req, res, next) {
     const {id} = req.params
-    const {email, password, firstName, lastName, phoneNumber, address } = req.body
+    const {email, firstName, lastName, phoneNumber, address } = req.body
     const user = await prisma.user.update({
         where: {
             id: Number(id),
         },
         data: {
             email,
-            password,
             firstName,
             lastName,
             phoneNumber,
@@ -111,13 +120,65 @@ export async function putUser(req, res, next) {
         }, 
         select: {
             email: true,
-            password: true,
             firstName: true,
             lastName: true,
             phoneNumber: true,
             address: true,
         }
     })
-    res.status(200).send(user)
+    return res.status(200).send(user)
+}
+
+export async function getMe(req, res, next) {
+    const {id} = req.user
+    const user = await prisma.user.findFirst({
+        where: {
+            id: Number(id),
+        },
+        select: {
+            email: true,
+            firstName: true,
+            lastName: true,
+            phoneNumber: true,
+            address: true,
+        }
+    })
+
+    return res.status(200).send(user)
+}
+
+export async function changePassword(req, res, next) {
+    const {id} = req.user
+    const { currentPassword, newPassword } = req.body
+
+    if (!currentPassword || !newPassword) {
+        return res.status(400).send({message: "Укажите текущий и новый пароль"})
+    }
+
+    if (newPassword.length < 6) {
+        return res.status(400).send({message: 'Новый пароль слишком короткий'})
+    }
+
+    let user = await prisma.user.findUnique({where: {id: Number(id)}})
+
+    const isValid = await bcrypt.compare(currentPassword, user.password)
+
+
+    if(!isValid) {
+        return res.status(401).send({ message: 'Неверный текущий пароль' })
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 12)
+
+    user = await prisma.user.update({
+        where: {
+            id: user.id
+        },
+        data: {
+            password: passwordHash
+        }
+    })
+
+    return res.status(200).send({message: 'Пароль изменен'})
 }
 

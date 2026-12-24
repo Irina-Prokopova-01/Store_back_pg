@@ -11,10 +11,10 @@ export async function getAllProducts(req, res, next) {
             rating: true,
         }
     })
-    res.status(200).send(products)
+    return res.status(200).send(products)
 }
 
-export async function getProductId(req, res, next) {
+export async function getProductById(req, res, next) {
     const {id} = req.params
     const product = await prisma.product.findFirst({
         where: {
@@ -29,7 +29,7 @@ export async function getProductId(req, res, next) {
             rating: true,
         }
 })
-    res.status(200).send(product)
+    return res.status(200).send(product)
 }
 
 export async function deleteProduct(req, res, next) {
@@ -59,7 +59,7 @@ export async function createProduct(req, res, next) {
             rating: true,
         }
     })
-    res.status(201).send(product)
+    return res.status(201).send(product)
 }
 
 export async function putProduct(req, res, next) {
@@ -84,6 +84,6 @@ export async function putProduct(req, res, next) {
             rating: true,
         }
     })
-    res.status(200).send(product)
+    return res.status(200).send(product)
 }
 

@@ -47,7 +47,7 @@ model Product {
 
 model Order {
   id Int @id @default(autoincrement())
-  userId Int
+  userId Int?
   status OrderStatus @default(PENDING)
   total Int 
   address String? 
