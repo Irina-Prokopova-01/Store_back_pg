@@ -66,42 +66,47 @@ export async function createUser(req, res, next) {
 }
 
 export async function loginUser(req, res, next) {
-    console.log(req.body)
-    const {email, password} = req.body
-    const user = await prisma.user.findUnique({
-        where: {
-            email
-        },
-        select: {
-            id: true,
-            email: true,
-            password: true,
+    try {
+        console.log(req.body)
+        const {email, password} = req.body
+        const user = await prisma.user.findUnique({
+            where: {
+                email
+            },
+            select: {
+                id: true,
+                email: true,
+                password: true,
+            }
+        })
+        if(!user || !(await bcrypt.compare(password, user.password))) {
+            return res.status(401).send({message:"Не верный логин или пароль"})
         }
-    })
-    if(!user || !(await bcrypt.compare(password, user.password))) {
-        return res.status(401).send("Не верный логин или пароль")
+
+        const accessToken = jwt.sign({sub: user.id}, process.env.SECRET_KEY, {expiresIn: "15m"})
+        const refreshToken = jwt.sign({sub: user.id}, process.env.SECRET_KEY, {expiresIn: "1h"})
+
+        res.cookie("accessToken", accessToken, {
+            httpOnly: true,
+            secure: false,
+            sameSite: "lax",
+            maxAge: 15*60*1000,
+            path: "/"
+        })
+
+        res.cookie("refreshToken", refreshToken, {
+            httpOnly: true,
+            secure: false,
+            sameSite: "lax",
+            maxAge: 15*60*1000,
+            path: "/"
+        })
+
+        return res.send({id: user.id, email: user.email})
+    } catch {
+        return res.status(401).send({message: 'Ошибка авторизации'})
     }
 
-    const accessToken = jwt.sign({sub: user.id}, process.env.SECRET_KEY, {expiresIn: "15m"})
-    const refreshToken = jwt.sign({sub: user.id}, process.env.SECRET_KEY, {expiresIn: "1h"})
-
-    res.cookie("accessToken", accessToken, {
-        httpOnly: true,
-        secure: false,
-        sameSite: "lax",
-        maxAge: 15*60*1000,
-        path: "/"
-    })
-
-    res.cookie("refreshToken", refreshToken, {
-        httpOnly: true,
-        secure: false,
-        sameSite: "lax",
-        maxAge: 15*60*1000,
-        path: "/"
-    })
-
-    return res.send({id: user.id, email: user.email})
 }
 
 export async function putUser(req, res, next) {
