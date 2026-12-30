@@ -86,11 +86,14 @@ export async function loginUser(req, res, next) {
         const accessToken = jwt.sign({sub: user.id}, process.env.SECRET_KEY, {expiresIn: "15m"})
         const refreshToken = jwt.sign({sub: user.id}, process.env.SECRET_KEY, {expiresIn: "1h"})
 
+        console.log(accessToken)
+        console.log(refreshToken)
+
         res.cookie("accessToken", accessToken, {
             httpOnly: true,
             secure: false,
             sameSite: "lax",
-            maxAge: 15*60*1000,
+            maxAge: 5*60*1000,
             path: "/"
         })
 

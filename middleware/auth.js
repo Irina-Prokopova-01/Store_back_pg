@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken"
 
 export function auth(req, res, next) {
+    // const token = req.headers.authorization это если мы работаем через localstorage
     const token = req.cookies?.accessToken
     if(!token) return res.status(401).json({message: 'Unauthorized'})
     try {
